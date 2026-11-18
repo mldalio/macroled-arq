@@ -12,6 +12,9 @@ export const config = Object.freeze({
   }),
   n8n: Object.freeze({
     webhookUrl: env.VITE_N8N_WEBHOOK_URL ?? '',
+    // Newsletter de la Home. La Service Key de HubSpot no va acá: el webhook
+    // (n8n/newsletter-arq.json) hace el upsert y la suscripción.
+    newsletterUrl: env.VITE_N8N_NEWSLETTER_URL ?? '',
   }),
   // Imágenes de los acabados (docs/acabados.md): PNG de 128 × 128 en el servidor
   // de imágenes de la empresa, un archivo por acabado (`acabado-<slug>.png`).

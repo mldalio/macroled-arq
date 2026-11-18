@@ -38,7 +38,7 @@
 //   de estudio que llena el recuadro se corre y, si no alcanza, se achica, para
 //   que el producto quede a space/padding/3xl de los bordes, como el aire
 //   (src/base/image-fit.js).
-//   Con el atributo `crop` (solo de código; Afo) no: la foto llena el recuadro.
+//   Con el atributo `crop` (solo de código; Afo, Mizu y Kiri) no: la foto llena el recuadro.
 // - Miniaturas: un <button> cada una (Tab), la elegida con aria-current.
 
 import { ArqElement } from '../../base/arq-element.js';
@@ -77,9 +77,11 @@ class ArqProductGallery extends ArqElement {
   // detalle (escenas y primeros planos) llenan el recuadro. Con el atributo
   // `zoom` (solo de código) ninguna lleva aire: los productos cuyas fotos de
   // estudio ya son un corte en zoom por diseño (los de Exterior; la ficha lo pone).
+  // `contain` (solo de código, Mini Tori): entera, sin el margen del aire, apoyada abajo.
   #fit(src) {
     if (this.hasAttribute('zoom') || !src) return 'fill';
-    return this.#studio(src) ? 'air' : 'fill';
+    if (!this.#studio(src)) return 'fill';
+    return this.hasAttribute('contain') ? 'contain' : 'air';
   }
 
   // Foto de estudio (PNG, puede tener transparencia): en el visor va sobre el

@@ -230,11 +230,7 @@
   max-width: 100%;
   color: var(--arq-color-text-tertiary);
   overflow-wrap: break-word;
-  /* En minúscula, salvo la primera letra, como llegue de la base (2026-10-22) */
-  text-transform: lowercase;
-}
-
-.description::first-letter {
+  /* En mayúscula, como se ve; el dato de la base no se modifica (2026-11-18) */
   text-transform: uppercase;
 }
 

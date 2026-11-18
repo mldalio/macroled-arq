@@ -2234,3 +2234,24 @@ Pasada con los skills emil-design-eng, improve-animations, find-animation-opport
 - **Orden de Lámparas y artefactos:** en Lámpara, PAR11 Dim to warm, PAR11 Cerámico y Frente PAR11 Cerámico (el frente es un accesorio del Cerámico; en la hoja, subfamilia Lámpara). En Artefacto, como viene (Daö en `DAO_ORDER`). En «Todo lámparas y artefactos», primero los artefactos y al final las lámparas, en ese orden (`PAR11_ORDER` y `byCollection` en `src/data/catalog.js`).
 - **Configurar Daö en Lámparas y artefactos:** lo que se ve ahí son las piezas y las lámparas del sistema Daö, así que el listado (Todo, Artefacto y Lámpara) se comporta como la colección Daö: «Configurar Daö» en catalog-toolbar en el lugar de Iluminar, sin Iluminar. Bajadas: «Las piezas del sistema Daö para armar cada punto de luz: aros, cabezales y lámparas.» (Todo, en `src/pages/productos.html`), «Aros y cabezales del sistema Daö, para combinar y armar cada punto de luz.» (Artefacto) y la de Lámpara con «compatibles con el sistema Daö» (`src/data/category-descriptions.js`). `TODO` (diseño): no está en Figma.
 - Código: `categoryPairs` en `src/data/typesense-adapter.js` (`group.categories`) e `inCategory` / `isListed` en `src/data/catalog.js`.
+
+## 2026-10-30 · Newsletter de la Home a HubSpot
+
+- El bloque de la Home (`arq-cta-block type="newsletter"`) sigue con un solo campo visible, el email. No hay selector de intereses. Enviar es el consentimiento.
+- El sitio hace `POST` JSON a `VITE_N8N_NEWSLETTER_URL` con `{ email, intereses: ["arquitectura"], acepta_newsletter: true }`. Producción: `https://n8n.coresagroup.com/webhook/7eb5afc0-ddd1-45df-8c81-fe57f81b4e45` (en `.env`, la usa el build). Prueba: la misma ruta con `webhook-test`, en `.env.development.local`, solo `npm run dev`. La Service Key de HubSpot no va en el front ni en el repo.
+- El workflow `n8n/newsletter-arq.json` ignora cualquier otro interés que llegue y, en este orden: upsert del contacto (`interes_web: ";arquitectura"`, `origen_web: ";macroled"`, con el `;` inicial para sumar y no pisar) y después suscripción al Newsletter Macroled (`subscriptionId` `3447028843`, `CONSENT_WITH_NOTICE`). El consentimiento no se guarda como propiedad del contacto.
+- Si HubSpot rechaza la suscripción porque ese email ya se dio de baja, el workflow responde 409 `{ code: "unsubscribed" }` y el formulario dice que hace falta confirmarlo de nuevo. No se intenta resuscribir.
+- Éxito en pantalla: «Gracias, ya estás suscripto». El botón queda en Loading hasta la respuesta y un segundo envío no sale mientras el primero sigue.
+
+## 2026-11-18 · Ficha: Mizu y Kiri llenan el recuadro
+
+- Mizu y Kiri entran en `ZOOM_ALWAYS`, igual que Afo. La galería de la ficha lleva `zoom` y las fotos de estudio (apagada y encendida) llenan el recuadro, sin el aire del resto.
+
+## 2026-11-18 · Ficha: Mini Tori se ve entero
+
+- Mini Tori entra en `ZOOM_EXCEPTIONS`, igual que Tori Visera. Aunque es de Exterior, la galería no lleva `zoom`: las fotos de estudio se ven enteras (`object-fit: contain`), sin el recorte de `cover`. El resto de Exterior sigue llenando el recuadro.
+- Sin el margen del aire (`space/padding/3xl`): la foto apoya abajo del recuadro (`object-position: center bottom`). Tori Visera conserva el aire.
+
+## 2026-11-18 · Ficha: descripción en mayúscula
+
+- La descripción de la variante (debajo del nombre) se muestra en mayúscula (`text-transform: uppercase`). El dato de la base no se modifica. Reemplaza el criterio de 2026-10-22 (minúscula con la primera letra en mayúscula).

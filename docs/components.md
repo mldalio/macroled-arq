@@ -386,7 +386,7 @@ Contador (productos seleccionados, filtros activos). Tone=Primary sobre superfic
 - Figma: [1265-4464](https://www.figma.com/design/djAb2r3otXYOjEJjHiuKnF/Macroled-ARQ?node-id=1265-4464)
 - Propiedades: Title; Description; Type: Button · Newsletter; Breakpoint: Desktop · Mobile
 
-Bloque de cierre de página con fondo color/surface/subtle y space/section/md. Type=Button (p. ej. "¿Necesitás ayuda para elegir?" en Comparativa) o Newsletter (input + button, Home). Con un email válido, Newsletter muestra «Listo. Te suscribiste al newsletter.» debajo del botón. Props: Title, Description; button e input expuestos.
+Bloque de cierre de página con fondo color/surface/subtle y space/section/md. Type=Button (p. ej. "¿Necesitás ayuda para elegir?" en Comparativa) o Newsletter (input + button, Home). Newsletter pide solo el email y, al enviarlo, muestra «Gracias, ya estás suscripto», un error genérico, o el aviso de que ese email ya se había dado de baja. Mientras envía, el botón queda en Loading y no se manda dos veces. Props: Title, Description; button e input expuestos.
 
 ## divider
 

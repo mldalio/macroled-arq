@@ -151,10 +151,13 @@ const cotaExpandable = (img) => {
 
 // Productos con las fotos de estudio recortadas en zoom por diseño (no llevan
 // aire en la galería): los de Exterior, salvo los de ZOOM_EXCEPTIONS, que sí
-// necesitan verse enteros, y los de ZOOM_ALWAYS: Afo, cuya foto es vertical
-// (también la encendida) y llena el recuadro. TODO (datos): marcarlo en la base.
-const ZOOM_EXCEPTIONS = ['tori visera'];
-const ZOOM_ALWAYS = ['afo'];
+// se ven enteros (contain, sin object-fit: cover), y los de ZOOM_ALWAYS (Afo,
+// Mizu y Kiri): llenan el recuadro, también la foto encendida.
+// TODO (datos): marcarlo en la base.
+const ZOOM_EXCEPTIONS = ['tori visera', 'mini tori'];
+// Mini Tori se ve entero, como la excepción, pero sin el margen del aire y apoyado abajo.
+const CONTAIN_GROUPS = ['mini tori'];
+const ZOOM_ALWAYS = ['afo', 'mizu', 'kiri'];
 const plain = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 const hasZoomPhotos = (group) => ZOOM_ALWAYS.includes(plain(group.name)) || (group.environment?.includes('Exterior') && !ZOOM_EXCEPTIONS.includes(plain(group.name)));
 
@@ -813,10 +816,13 @@ class ArqFichaProducto extends ArqElement {
     description.textContent = details.description ?? '';
     description.hidden = !details.description;
     this.#renderKeyData(details.keyData);
-    // Fotos de estudio con aire, salvo los cortes en zoom (ver ZOOM_PHOTOS)
-    root.querySelector('.gallery').toggleAttribute('zoom', hasZoomPhotos(group));
-    // Afo llena el recuadro aunque el producto se corte: su producto grande no se achica
-    root.querySelector('.gallery').toggleAttribute('crop', ZOOM_ALWAYS.includes(plain(group.name)));
+    // Fotos de estudio con aire, salvo los cortes en zoom. Afo, Mizu y Kiri
+    // llenan el recuadro (crop: el producto grande no se achica). Mini Tori:
+    // entera, sin el margen del aire (contain).
+    const gallery = root.querySelector('.gallery');
+    gallery.toggleAttribute('zoom', hasZoomPhotos(group));
+    gallery.toggleAttribute('crop', ZOOM_ALWAYS.includes(plain(group.name)));
+    gallery.toggleAttribute('contain', CONTAIN_GROUPS.includes(plain(group.name)));
     root.querySelector('.gallery').images = details.images;
     // Copias para medir el brillo de la primera foto, apagada y encendida: así
     // el toggle cambia junto con la foto al iluminar

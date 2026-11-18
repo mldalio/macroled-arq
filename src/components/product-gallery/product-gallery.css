@@ -200,6 +200,17 @@
   background: var(--arq-color-surface-subtle);
 }
 
+/* Entera, sin el margen del aire, apoyada abajo (data-fit="contain": Mini Tori). */
+::slotted(img[data-fit='contain']) {
+  object-fit: contain !important;
+  object-position: center bottom !important;
+}
+
+.theme-transition[data-fit='contain'] {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
 /* Sin foto: se ve el fondo del marco (product-gallery.js) */
 ::slotted(img[hidden]) {
   display: none !important;

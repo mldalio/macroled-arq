@@ -35,8 +35,15 @@ Bloque de cierre de página, con fondo `color/surface/subtle` a sangre. Último 
 
 ## Newsletter
 
-- Al tocar el button o con Enter en el email, el componente corre la validación nativa del `arq-input` (`required` + `input-type="email"`). Si no pasa, muestra el mensaje del navegador, deja el foco en el campo y no hay confirmación.
-- Si pasa, vacía el campo, emite **`arq:submit`** con `{ email }` y muestra un `form-message` de éxito: «Listo. Te suscribiste al newsletter.». El envío a n8n sigue pendiente (`TODO`, ver Pendientes).
+- Al tocar el button o con Enter en el email, el componente corre la validación nativa del `arq-input` (`required` + `input-type="email"`). Si no pasa, muestra el mensaje del navegador, deja el foco en el campo y no envía.
+- Si pasa, el botón queda en State=Loading («Enviando…») y no se puede mandar de nuevo hasta que termine. El `POST` es JSON a `config.n8n.newsletterUrl` (`VITE_N8N_NEWSLETTER_URL`):
+
+```json
+{ "email": "cliente@ejemplo.com", "intereses": ["arquitectura"], "acepta_newsletter": true }
+```
+
+  `intereses` va siempre `["arquitectura"]`: esta página no tiene selector. Enviar el email es el consentimiento (`acepta_newsletter: true`). La Service Key de HubSpot no está en el sitio; el webhook (`n8n/newsletter-arq.json`) crea o actualiza el contacto y después lo suscribe al Newsletter Macroled.
+- Emite **`arq:submit`** con `{ email }` al empezar el envío. El resultado es un `form-message`: éxito «Gracias, ya estás suscripto» (y se vacía el campo), error «No pudimos suscribirte. Probá de nuevo en unos minutos.» o, si ese email ya se había dado de baja, «Este email se dio de baja del newsletter. Para volver a recibirlo hace falta confirmarlo de nuevo.» En el error el email queda. Sin URL, en `npm run dev` el envío se simula y en el build es un error.
 
 ```js
 document.addEventListener('arq:submit', (event) => {
@@ -67,5 +74,5 @@ document.addEventListener('arq:submit', (event) => {
 
 ## Pendientes
 
-- `TODO` (formularios): el envío de la newsletter a n8n. La confirmación en pantalla ya aparece; falta el webhook (en `src/config.js` hay uno solo, el de contacto).
+- `TODO` (n8n): la URL de producción ya está en `VITE_N8N_NEWSLETTER_URL` y la de prueba en `.env.development.local`. Falta confirmar que el workflow haga el upsert y la suscripción (credencial HubSpot App Token; la Service Key no entra al repo). El workflow de referencia es `n8n/newsletter-arq.json`.
 - `TODO` (diseño): en el set el email mide 380 fijos y no hay token; se usa `layout/measure` (400).

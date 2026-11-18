@@ -18,17 +18,28 @@
 //
 // - El <h2> va en el HTML de la página (slot title); el componente le da
 //   role/heading-2 desde un contenedor interno.
-// - Newsletter: el componente valida el email (validación nativa del
-//   arq-input) al tocar el button o con Enter, emite arq:submit con
-//   { email } y muestra la confirmación (form-message). El envío a n8n
-//   sigue pendiente (TODO, decisión 2026-10-01 · cta-block).
+// - Newsletter: valida el email (validación nativa del arq-input) al tocar
+//   el button o con Enter. Si pasa, manda al webhook de n8n
+//   { email, intereses: ['arquitectura'], acepta_newsletter: true }
+//   (decisiones.md, 2026-10-30 · Newsletter de la Home a HubSpot). El interés
+//   no se elige: esta página siempre es arquitectura. Emite arq:submit con
+//   { email } al enviar. La confirmación o el error van en form-message.
 // - Aplica su propio layout/gutter (el fondo llega a los bordes).
 
 import { ArqElement } from '../../base/arq-element.js';
+import { config } from '../../config.js';
 import '../form-message/form-message.js';
 import css from './cta-block.css?inline';
 
-const SENT = 'Listo. Te suscribiste al newsletter.';
+// Interés fijo de esta página. No hay selector: el visitante solo ve el email.
+const INTEREST = 'arquitectura';
+
+const TEXT = {
+  sent: 'Gracias, ya estás suscripto',
+  error: 'No pudimos suscribirte. Probá de nuevo en unos minutos.',
+  // HubSpot no resuscribe solo a quien se dio de baja. No se insiste.
+  unsubscribed: 'Este email se dio de baja del newsletter. Para volver a recibirlo hace falta confirmarlo de nuevo.',
+};
 
 class ArqCtaBlock extends ArqElement {
   static tag = 'arq-cta-block';
@@ -50,6 +61,8 @@ class ArqCtaBlock extends ArqElement {
     `<arq-form-message class="message"></arq-form-message>` +
     `</div>` +
     `</div>`;
+
+  #pending = false;
 
   setup() {
     const root = this.shadowRoot;
@@ -89,8 +102,9 @@ class ArqCtaBlock extends ArqElement {
     root.querySelector('.email').hidden = this.type !== 'newsletter';
   }
 
-  /** Valida el email y emite arq:submit con { email }. Devuelve si se emitió. */
-  #submit() {
+  /** Valida el email, lo manda al webhook y muestra el resultado. */
+  async #submit() {
+    if (this.type !== 'newsletter' || this.#pending) return false;
     const email = this.querySelector('[slot="email"]');
     if (!email) return false;
     const message = this.shadowRoot.querySelector('.message');
@@ -99,18 +113,67 @@ class ArqCtaBlock extends ArqElement {
       email.focus?.();
       return false;
     }
-    const address = email.value;
+    const address = String(email.value ?? '').trim();
+    if (!address) return false;
+
+    const button = this.querySelector('[slot="action"]');
+    this.#pending = true;
+    if (button) button.loading = true;
+    message.textContent = '';
     this.emit('submit', { email: address });
-    email.value = '';
+
+    let result = { ok: false };
+    try {
+      result = await send({
+        email: address,
+        intereses: [INTEREST],
+        acepta_newsletter: true,
+      });
+    } catch (error) {
+      console.error('[arq] cta-block: no se pudo suscribir', error);
+    }
+
+    this.#pending = false;
+    if (button) button.loading = false;
+    if (result.ok) email.value = '';
+
     // La región ya está vacía: el texto se escribe un frame después, así el
     // lector de pantalla lo anuncia (también si se repite el mismo mensaje).
-    message.tone = 'success';
-    message.textContent = '';
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      message.textContent = SENT;
-    }));
-    return true;
+    message.tone = result.ok ? 'success' : 'error';
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    message.textContent = result.ok ? TEXT.sent : result.unsubscribed ? TEXT.unsubscribed : TEXT.error;
+    return result.ok;
   }
+}
+
+// POST JSON al webhook de n8n (src/config.js). Sin URL: en `npm run dev` se
+// simula, para ver los estados; en el build es un error. La Service Key de
+// HubSpot no sale del webhook.
+async function send(payload) {
+  const url = config.n8n.newsletterUrl;
+  if (!url) {
+    if (import.meta.env.DEV) {
+      console.info('[arq] cta-block: sin VITE_N8N_NEWSLETTER_URL, envío simulado (solo npm run dev)', payload);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return { ok: true };
+    }
+    console.error('[arq] cta-block: falta VITE_N8N_NEWSLETTER_URL');
+    return { ok: false };
+  }
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  let code = '';
+  try {
+    code = (await response.json())?.code ?? '';
+  } catch {
+    // Una respuesta sin JSON igual se clasifica por el status.
+  }
+  if (response.ok) return { ok: true };
+  if (response.status === 409 || code === 'unsubscribed') return { ok: false, unsubscribed: true };
+  return { ok: false };
 }
 
 ArqCtaBlock.define();
