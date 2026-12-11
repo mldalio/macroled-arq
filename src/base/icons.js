@@ -1,6 +1,7 @@
 // Los 20 íconos de Figma (icon/*, sección icons 1075:4571), leídos por MCP
 // desde la variante Theme=Default de cada uno (node id en cada entrada).
 // eye no está en el set de Figma. Ya no lo usa catalog-card. TODO (diseño): sacarlo si sigue sin uso.
+// share tampoco: lo usa la barra de la ficha técnica en Mobile. TODO (diseño): sumarlo al set.
 // Son trazos de 1 px en una grilla de 16 × 16. En código:
 // - stroke="currentColor": el color lo pone el componente (color/icon/*).
 //   Theme=Inverse no es otro SVG: es el mismo con color/icon/inverse.
@@ -36,6 +37,7 @@ const paths = {
   'copy': '<path vector-effect="non-scaling-stroke" shape-rendering="crispEdges" d="M11 5V2H2V11H5M5 5H14V14H5V5Z"/>',
   // 898:2286
   'download': '<path vector-effect="non-scaling-stroke" d="M8 1.79545V10.0682M4.4 7.70455L8 11.25L11.6 7.70455M2 14.2045H14"/>',
+  'share': '<path vector-effect="non-scaling-stroke" d="M8 9.2V1.8M5.3 4.5L8 1.8L10.7 4.5M3.2 6.6V14.2H12.8V6.6"/>',
   // TODO (diseño): no está en el set de Figma (icons 1075:4571). Aviso (triángulo
   // con «!»): accesorios requeridos del configurador de Daö. Trazo de 1 px, misma grilla.
   'alert': '<path vector-effect="non-scaling-stroke" stroke-linejoin="round" d="M8 1.75L14.75 13.75H1.25L8 1.75Z"/><path vector-effect="non-scaling-stroke" stroke-linecap="round" d="M8 6.25V9.75M8 11.75V11.8"/>',

@@ -41,5 +41,9 @@ export const config = Object.freeze({
   pdf: Object.freeze({
     pdfmakeUrl: 'https://cdn.jsdelivr.net/npm/pdfmake@0.3.11/build/pdfmake.min.js/+esm',
     fontUrl: 'https://cdn.jsdelivr.net/npm/@fontsource/albert-sans@5.3.0/files/albert-sans-latin-{weight}-normal.woff',
+    // En Mobile el visor del navegador no deja desplazar un PDF dentro de un
+    // iframe. pdf.js dibuja cada hoja para que la página se recorra.
+    pdfjsUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs',
+    pdfjsWorkerUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs',
   }),
 });

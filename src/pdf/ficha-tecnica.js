@@ -216,15 +216,159 @@ export async function mountDatasheetPage() {
 
   try {
     const pdf = await readyPdf(sku);
-    const url = URL.createObjectURL(await pdfBlob(pdf));
-    const frame = document.createElement('iframe');
-    frame.title = `Ficha técnica ${sku}`;
-    frame.src = url;
-    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:var(--arq-color-surface-default)';
+    const blob = await pdfBlob(pdf);
+    // Hasta 767 px (el corte Mobile del sitio) el visor del navegador no
+    // desplaza un PDF metido en un iframe. Las hojas se dibujan una debajo
+    // de la otra y se recorren con el dedo. En Desktop queda el visor.
+    if (window.matchMedia('(max-width: 767px)').matches) await showDatasheetPages(blob, sku);
+    else showDatasheetFrame(blob, sku);
     status.remove();
-    document.body.append(frame);
   } catch (error) {
     console.error('[arq] ficha técnica:', error);
     status.textContent = 'No se pudo generar la ficha técnica. Probá de nuevo.';
   }
+}
+
+function showDatasheetFrame(blob, sku) {
+  const frame = document.createElement('iframe');
+  frame.title = `Ficha técnica ${sku}`;
+  frame.src = URL.createObjectURL(blob);
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:var(--arq-color-surface-default)';
+  document.body.append(frame);
+}
+
+// Hojas apiladas dentro de un recuadro que sí se desplaza (el del sitio, no
+// el visor del PDF). Cubre el chrome de Webflow, igual que el iframe. Arriba,
+// una barra oscura con descargar y compartir: el visor, que tenía esa barra,
+// acá no está.
+async function showDatasheetPages(blob, sku) {
+  const pdfjs = await import(/* @vite-ignore */ config.pdf.pdfjsUrl);
+  pdfjs.GlobalWorkerOptions.workerSrc = config.pdf.pdfjsWorkerUrl;
+  const pdf = await pdfjs.getDocument({ data: await blob.arrayBuffer() }).promise;
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:var(--arq-color-surface-subtle)';
+  const scroller = document.createElement('div');
+  scroller.style.cssText = 'flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch';
+  const pages = document.createElement('div');
+  pages.style.cssText = 'display:flex;flex-direction:column;gap:var(--arq-space-gap-md);padding:var(--arq-space-padding-md);box-sizing:border-box';
+  scroller.append(pages);
+  layer.append(viewerBar(blob, sku), scroller);
+  document.body.append(layer);
+  const pixelRatio = window.devicePixelRatio || 1;
+  const width = pages.clientWidth;
+  for (let number = 1; number <= pdf.numPages; number += 1) {
+    const page = await pdf.getPage(number);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: width / base.width });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width * pixelRatio);
+    canvas.height = Math.floor(viewport.height * pixelRatio);
+    canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    canvas.style.background = 'var(--arq-color-surface-default)';
+    const transform = pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0];
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport, transform }).promise;
+    pages.append(canvas);
+  }
+}
+
+function viewerBar(blob, sku) {
+  const bar = document.createElement('div');
+  bar.setAttribute('data-arq-theme', 'dark');
+  bar.style.cssText = 'position:relative;flex:none;display:flex;justify-content:flex-end;align-items:center;gap:var(--arq-space-gap-xs);padding:var(--arq-space-padding-sm);padding-top:calc(var(--arq-space-padding-sm) + env(safe-area-inset-top));background:var(--arq-color-surface-default)';
+  const download = iconButton('download', 'Descargar');
+  download.addEventListener('click', () => saveDatasheet(blob, sku));
+  const share = iconButton('share', 'Compartir');
+  const menu = shareMenu();
+  share.addEventListener('click', (event) => {
+    event.stopPropagation();
+    menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+  });
+  document.addEventListener('click', () => {
+    menu.style.display = 'none';
+  });
+  bar.append(download, share, menu);
+  return bar;
+}
+
+function iconButton(name, label) {
+  const button = document.createElement('arq-icon-button');
+  button.setAttribute('icon', name);
+  button.textContent = label;
+  return button;
+}
+
+function shareMenu() {
+  const menu = document.createElement('div');
+  menu.setAttribute('data-arq-theme', 'light');
+  menu.style.cssText = 'position:absolute;top:100%;right:var(--arq-space-padding-sm);z-index:1;display:none;flex-direction:column;background:var(--arq-color-surface-default);border:var(--arq-border-default) solid var(--arq-color-border-subtle)';
+  const copy = menuItem('Copiar enlace');
+  copy.addEventListener('click', () => copyLink(copy));
+  const whatsapp = menuItem('Compartir en WhatsApp');
+  whatsapp.addEventListener('click', () => {
+    const text = encodeURIComponent(location.href);
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener');
+  });
+  menu.append(copy, whatsapp);
+  return menu;
+}
+
+function menuItem(label) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.style.margin = '0';
+  button.style.border = '0';
+  button.style.background = 'transparent';
+  button.style.cursor = 'pointer';
+  button.style.textAlign = 'left';
+  button.style.padding = 'var(--arq-space-padding-sm) var(--arq-space-padding-md)';
+  button.style.color = 'var(--arq-color-text-primary)';
+  button.style.fontFamily = 'var(--arq-font-family-sans)';
+  button.style.fontWeight = 'var(--arq-font-weight-regular)';
+  button.style.fontSize = 'var(--arq-type-body-sm-size)';
+  button.style.lineHeight = 'var(--arq-type-body-sm-leading)';
+  button.style.letterSpacing = 'var(--arq-font-tracking-normal)';
+  return button;
+}
+
+async function copyLink(button) {
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    const input = document.createElement('textarea');
+    input.value = url;
+    document.body.append(input);
+    input.select();
+    document.execCommand('copy');
+    input.remove();
+  }
+  button.textContent = 'Enlace copiado';
+}
+
+// En iPhone el atributo download no guarda un blob: abre la hoja para
+// compartirlo y desde ahí se guarda en Archivos. En el resto, se descarga.
+function saveDatasheet(blob, sku) {
+  const name = fileName(sku);
+  const file = new File([blob], name, { type: 'application/pdf' });
+  const iphone = /iP(hone|ad|od)/.test(navigator.userAgent);
+  if (iphone && navigator.canShare?.({ files: [file] })) {
+    navigator.share({ files: [file] }).catch((error) => {
+      if (error?.name !== 'AbortError') saveWithLink(blob, name);
+    });
+    return;
+  }
+  saveWithLink(blob, name);
+}
+
+function saveWithLink(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
 }
