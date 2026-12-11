@@ -20,7 +20,7 @@
 
 import '/src/main.js';
 import '/demo/demo-inspect.js';
-import { getProduct, getCollection } from '/src/data/catalog.js';
+import { getProduct, getProductBySku, getCollection } from '/src/data/catalog.js';
 import { dataMode, fillContacto } from '/demo/demo-data-toggle.js';
 
 const pages = import.meta.glob('/src/pages/*.html', { query: '?raw', import: 'default' });
@@ -66,7 +66,7 @@ async function cmsItem(content) {
   if (!ficha) return;
   const id = new URLSearchParams(location.search).get('group') ?? ficha.dataset.group;
   ficha.setAttribute('data-group', id);
-  const group = (await getProduct(id).catch(() => null))?.group;
+  const group = (await getProduct(id).catch(() => null))?.group ?? (await getProductBySku(id).catch(() => null))?.group;
   ficha.querySelector('[slot="title"]').textContent = group?.name ?? id;
   document.title = `Macroled Arq · ${group?.name ?? id}`;
 }

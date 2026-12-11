@@ -77,7 +77,7 @@ const downloadsData = {
   rows: group.variants.map((v, i) => ({
     sku: v.sku,
     name: i === 1 ? 'Kanu Jardín con un nombre de producto bastante largo' : group.name,
-    href: `/arq/producto/${group.id}?sku=${encodeURIComponent(v.sku)}`,
+    href: `/arq/producto/${encodeURIComponent(v.sku.toLowerCase())}`,
     meta: Object.values(v.attributes).join(', '),
     thumb: i === 2 ? null : `${IMG}card-estudio.svg`,
     search: group.name,

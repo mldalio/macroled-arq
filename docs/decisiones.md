@@ -2256,6 +2256,13 @@ Pasada con los skills emil-design-eng, improve-animations, find-animation-opport
 
 - La descripción de la variante (debajo del nombre) se muestra en mayúscula (`text-transform: uppercase`). El dato de la base no se modifica. Reemplaza el criterio de 2026-10-22 (minúscula con la primera letra en mayúscula).
 
+## 2026-12-11 · Ficha por SKU
+
+- Pedido de Julieta. El CMS pasa a un ítem por SKU. El slug es el SKU en minúsculas (`hoshi-e-12w-15g-b-ww`) y la URL es `/arq/producto/{sku}`. El `?sku=` no va en esas páginas.
+- El agrupado no cambia y no depende de cómo estén cargados los ítems. `grupo_variantes` (o el `product_name`, si no hay grupo) sigue armando una card por producto y una ficha con todas sus variantes. El CMS solo crea la URL.
+- `data-group` recibe el slug. Si es un SKU, la ficha busca su grupo y el `<h1>` (que el CMS imprime como el código) pasa al nombre del producto. Si es el id del grupo (`hoshi`, `mini-tori`), sigue el criterio anterior, con `?sku=`.
+- Los links nuevos (cards, búsqueda, glosario, configurador) van al slug del SKU. Una variante sin ítem en el CMS da 404: la página la publica Webflow, no el código.
+
 ## 2026-12-11 · URL de la ficha técnica
 
 - «Generar ficha técnica» abre `/datasheet?sku=SKU` (en el sitio, `https://www.macroled.com.ar/datasheet?sku=AECAD-X2-B-PC-CO`). El SKU va en mayúscula. La página genera el PDF y lo muestra a pantalla completa; la dirección no pasa a `blob:`.

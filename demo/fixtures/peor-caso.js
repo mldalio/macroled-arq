@@ -56,7 +56,7 @@ const WORST_ROWS = [
   row({
     sku: 'LSUD-120-NS-36W-WW-DALI (kit 3 m)',
     name: 'Lineal Suspendido Up & Down 1,20 m',
-    href: '/arq/producto/lineal-suspendido-up-down?sku=LSUD-120-NS-36W-WW-DALI%20(kit%203%20m)',
+    href: '/arq/producto/lsud-120-ns-36w-ww-dali%20(kit%203%20m)',
     meta: 'Negro satinado, 36 W, luz cálida 2700 K, óptica 24°, 1 Entrada / 1 Salida Flexible',
     thumb: THUMB,
     values: { ...LONGEST, potencia: '36W + 36W (Up & Down)' },
@@ -64,7 +64,7 @@ const WORST_ROWS = [
   // Sin nombre y sin foto; casi todas las columnas vacías (como 72 filas reales).
   row({
     sku: 'MTORI-J-2W-WW (simple)',
-    href: '/arq/producto/mini-tori-jardin?sku=MTORI-J-2W-WW%20(simple)',
+    href: '/arq/producto/mtori-j-2w-ww%20(simple)',
     values: { color_carcasa: 'Terracota', potencia: '2W' },
   }),
   // Nombre de dos letras, foto rota y sin página de producto.
@@ -79,7 +79,7 @@ const WORST_ROWS = [
   row({
     sku: 'AR/L-120 B&N',
     name: 'Ñandú Jardín',
-    href: '/arq/producto/nandu-jardin?sku=AR%2FL-120%20B%26N',
+    href: '/arq/producto/ar%2Fl-120%20b%26n',
     meta: 'Blanco y negro, 120 cm',
     thumb: THUMB,
     values: { ...LONGEST, color_carcasa: 'Blanco y negro', material_cuerpo: 'Aluminio' },
@@ -88,7 +88,7 @@ const WORST_ROWS = [
   row({
     sku: 'EMB-R-75-N-15W-36G-NW',
     name: 'Mini Tori Jardín',
-    href: '/arq/producto/mini-tori-jardin?sku=EMB-R-75-N-15W-36G-NW',
+    href: '/arq/producto/emb-r-75-n-15w-36g-nw',
     meta: 'Negro, 15 W, luz neutra 4000 K',
     thumb: THUMB,
     values: { tipo_montaje: 'Embutido en cielorraso', color_carcasa: 'Negro', potencia: '15W', temperatura_color: '4000K', dimeable: 'Si, mediante fuente DIM', tension_proveedor: 'DC 48V' },

@@ -68,7 +68,10 @@ function ensureDetails(group) {
 const variantName = (group, variant) => (group.variantNames && variant?.name ? variant.name : group.name);
 
 // ── URLs (docs/urls.md) ──────────────────────────────────────────────
-export const productHref = (groupId, sku) => `/arq/producto/${encodeURIComponent(groupId)}${sku ? `?sku=${encodeURIComponent(sku)}` : ''}`;
+// Slug de la ficha: el SKU en minúsculas, como lo guarda Webflow
+// (`HOSHI-E-12W-15G-B-WW` → `hoshi-e-12w-15g-b-ww`).
+export const skuSlug = (sku) => encodeURIComponent(String(sku ?? '').trim().toLowerCase());
+export const productHref = (_groupId, sku) => `/arq/producto/${skuSlug(sku)}`;
 // La página de la colección (sin links entrantes desde 2026-10-23: docs/archivo/todas-las-colecciones.md)
 export const collectionHref = (id) => `/arq/coleccion/${encodeURIComponent(id)}`;
 export const compareHref = (skus) => `/arq/comparativa?sku=${skus.map(encodeURIComponent).join(',')}`;
@@ -520,6 +523,17 @@ const compatibleCards = (ids, groupById) =>
     .map((id) => groupById.get(id))
     .filter((target) => target?.hasDefault)
     .map((target) => productCard(target));
+
+/** Ficha del grupo que tiene ese SKU. El slug llega en minúsculas desde el CMS. null si no está. */
+export async function getProductBySku(slug) {
+  let wanted = String(slug ?? '').trim();
+  try { wanted = decodeURIComponent(wanted); } catch { /* el slug ya venía decodificado */ }
+  wanted = wanted.toLowerCase();
+  if (!wanted) return null;
+  const { groups } = await loadCatalog();
+  const group = groups.find((item) => item.variants.some((variant) => String(variant.sku).trim().toLowerCase() === wanted));
+  return group ? getProduct(group.id) : null;
+}
 
 /**
  * Ficha de un grupo: { group, collection, variants, variantAttributes,

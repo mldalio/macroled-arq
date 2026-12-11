@@ -21,9 +21,9 @@
 //   no se muestra, aunque el HTML traiga texto: así se ve qué falta en la base.
 //   Opcional: <img slot="image"> con la imagen principal (LCP); sin ella, la
 //   galería la crea.
-// - Variante: ?sku= si es del grupo; si no, la predeterminada. Al elegir otra
-//   se actualiza ?sku= con history.replaceState (la predeterminada va sin
-//   parámetro). Cambian galería, sku, descripción, acordeón y descargas.
+// - Variante: el slug del CMS si es un SKU (`hoshi-e-12w-15g-b-ww`); si el slug
+//   es el id del grupo, sigue valiendo ?sku=. Al elegir otra, en una ficha por
+//   SKU el path pasa a ese SKU. Cambian galería, sku, descripción, acordeón y descargas.
 // - Iluminar: data-arq-theme="dark" en el hero (contenedor interno) y en el
 //   <arq-navbar> de la página; la galería pasa a las fotos encendidas. No se
 //   recuerda: recargar la ficha la deja apagada. Solo llega encendida si se
@@ -59,7 +59,7 @@ import viewerCss from '../../base/photo-viewer.css?inline';
 import { normalize } from '../../data/text.js';
 import { animateThemeChange, refreshTheme, setBrowserBar, takeThemeHandoff, withoutThemeTransition } from '../../base/theme.js';
 import { getDaoConfigurator, compatibleProducts } from '../../data/dao-config.js';
-import { getProduct, variantDetails, categoryHref, listCompareCandidates, LAMPS_ENVIRONMENT } from '../../data/catalog.js';
+import { getProduct, getProductBySku, skuSlug, variantDetails, categoryHref, listCompareCandidates, LAMPS_ENVIRONMENT } from '../../data/catalog.js';
 import { attributeInfo, fieldHelp } from '../../data/attributes.js';
 import { bindInfoTips, infoTip } from '../../base/info-tip.js';
 import infoTipCss from '../../base/info-tip.css?inline';
@@ -107,6 +107,12 @@ import { tokenMs } from '../../base/motion.js';
 const SHOW_AMBIENT_GALLERY = false;
 const SHOW_STORY_PARALLAX = false;
 const SHOW_INSPIRATION = false;
+
+const sameSku = (sku, slug) => {
+  let wanted = String(slug ?? '').trim();
+  try { wanted = decodeURIComponent(wanted); } catch { /* ya venía decodificado */ }
+  return String(sku).trim().toLowerCase() === wanted.toLowerCase();
+};
 
 const TEXT = {
   loading: 'Cargando producto…',
@@ -338,6 +344,8 @@ class ArqFichaProducto extends ArqElement {
   #attributes = [];
   #storyHasText = false;
   #sku = null;
+  // El slug del CMS es un SKU, no el id del grupo. La URL es /arq/producto/{sku}.
+  #bySku = false;
 
   setup() {
     // ⓘ de las especificaciones y los datos clave (como las fichas de macroled.com.ar)
@@ -467,6 +475,10 @@ class ArqFichaProducto extends ArqElement {
     let failed = false;
     try {
       product = id ? await getProduct(id) : null;
+      if (!product && id) {
+        product = await getProductBySku(id);
+        this.#bySku = Boolean(product);
+      }
     } catch (error) {
       failed = true;
       console.error('[arq] ficha-producto: no se pudo cargar el catálogo', error);
@@ -493,7 +505,9 @@ class ArqFichaProducto extends ArqElement {
         withoutThemeTransition(() => this.#applyDark(false));
       }
     }
-    const sku = new URLSearchParams(location.search).get('sku');
+    const querySku = new URLSearchParams(location.search).get('sku');
+    const slugSku = this.#bySku ? product.variants.find((variant) => sameSku(variant.sku, id))?.sku : null;
+    const sku = product.variants.find((variant) => querySku && sameSku(variant.sku, querySku))?.sku ?? slugSku;
     this.#attributes = configuratorAttributes(product.variants, product.variantAttributes);
     this.#selection = initialSelection(product.variants, this.#attributes, sku);
     this.#renderHeader();
@@ -501,7 +515,7 @@ class ArqFichaProducto extends ArqElement {
     this.#renderInspirationText(product.group.inspiration);
     this.#buildOptions();
     this.#refreshOptions();
-    // El SKU de ?sku=, si es del grupo; si no, el is_group_default. La URL siempre queda con ?sku=
+    // El SKU del slug o de ?sku=, si es del grupo; si no, el is_group_default.
     this.#showVariant({ updateUrl: true, sku: product.variants.find((v) => v.sku === sku)?.sku ?? product.variants.find((v) => v.isDefault)?.sku });
     // Un error de la precarga no puede cortar el resto de la ficha
     try { this.#warmVariantPhotos(product); } catch { /* es solo una optimización */ }
@@ -553,11 +567,14 @@ class ArqFichaProducto extends ArqElement {
   // la variante elegida: en el título (el h1 del CMS, que llega por slot y empieza con
   // el nombre del grupo) y en la última migaja del breadcrumb.
   #renderName(name) {
-    if (!this.#product.group.variantNames || !name) return;
+    // Varios product_name en el grupo: el de la variante. Ficha por SKU: el CMS
+    // imprime el código en el h1; acá pasa al nombre del producto.
+    if (!name || (!this.#bySku && !this.#product.group.variantNames)) return;
     const title = this.querySelector(':scope > [slot="title"]');
     if (title && title.textContent !== name) title.textContent = name;
     const current = this.shadowRoot.querySelector('.breadcrumb').lastElementChild;
     if (current && current.textContent !== name) current.textContent = name;
+    if (this.#bySku) document.title = `${name} | Macroled ARQ`;
   }
 
   // ── Contraste del toggle Iluminar con la foto ─────────────────────
@@ -834,7 +851,17 @@ class ArqFichaProducto extends ArqElement {
 
     if (updateUrl) {
       const url = new URL(location.href);
-      url.searchParams.set('sku', variant.sku);
+      if (this.#bySku && url.pathname.startsWith('/demo/')) {
+        url.searchParams.set('group', skuSlug(variant.sku));
+        url.searchParams.delete('sku');
+      } else if (this.#bySku) {
+        const parts = url.pathname.replace(/\/$/, '').split('/');
+        parts[parts.length - 1] = skuSlug(variant.sku);
+        url.pathname = parts.join('/');
+        url.searchParams.delete('sku');
+      } else {
+        url.searchParams.set('sku', variant.sku);
+      }
       history.replaceState(history.state, '', url);
     }
     this.emit('variant', { sku: variant.sku });

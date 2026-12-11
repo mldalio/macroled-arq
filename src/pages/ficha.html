@@ -4,12 +4,12 @@
   Pantalla: Final › Ficha (1218:10487 Desktop · 1220:11334 Mobile · 1218:11777 / 1220:12601 Iluminar)
   Se edita acá y se pega en Webflow. dist/arq.js, dist/arq.css y Albert Sans se cargan a nivel sitio.
 
-  Campos del CMS (un ítem por grupo, solo nombre y slug): en Webflow, cada valor de ejemplo se reemplaza por su campo dinámico:
-    data-group  → slug (el id del grupo: product_name en minúsculas con guiones, kanu-jardin)
-    <h1>        → nombre (product_name)
+  Campos del CMS (un ítem por SKU, solo nombre y slug): en Webflow, cada valor de ejemplo se reemplaza por su campo dinámico:
+    data-group  → slug (el SKU en minúsculas: hoshi-e-12w-15g-b-ww). Un slug que es el id del grupo (hoshi) sigue abriendo esa ficha.
+    <h1>        → nombre (en los ítems por SKU es el código; el componente lo cambia por el nombre del producto)
   El resto sale de Typesense, textos incluidos: descripción corta, story, inspiración, variantes,
   galería, especificaciones, descargas, glosario y otras familias.
-  La variante elegida va siempre en ?sku= (también la predeterminada); el canonical es la URL sin parámetro (Webflow).
+  El grupo (una card, el configurador, las variantes) sale de la hoja, no del CMS.
 -->
 <arq-preloader open page></arq-preloader>
 <arq-navbar>
