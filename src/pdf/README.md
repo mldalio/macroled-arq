@@ -45,10 +45,10 @@ pdfmake no lee variables CSS: los valores salen de `src/styles/print-tokens.js`,
 
 - **Imagen:** la principal (`images.main`, primera foto de `multimagen_producto`); si falta, la de estudio. S3 (`s3.coresagroup.com`) no manda CORS: la foto se pide al CloudFront que sirve los mismos archivos con CORS, en WebP y al tamaño de la hoja (`config.images.pdfBase`), como la ficha de macroled.com.ar. No en JPEG: las fotos de estudio son PNG transparentes y el CloudFront pinta de negro la transparencia al pasarlas a JPEG (la Fuji salía sobre negro). El fondo lo pone el canvas y se guarda en JPEG. Si no hay foto o el archivo no existe, pdf-cover muestra solo el fondo `color/surface/strong` y avisa en consola.
 - **Cotas:** por el mismo CloudFront, en PNG (el JPEG ensucia las líneas finas) y a 4 × los px de Figma, para que las medidas en letra chica se lean impresas. Si no carga, la ficha sale sin las cotas y avisa en consola.
-- **Si no se puede generar** (SKU inexistente, pdfmake o la fuente no cargan): la pestaña se cierra, el error queda en consola y quien la pidió muestra `form-message` Tone=Error «No se pudo generar la ficha técnica. Probá de nuevo.» debajo del botón (ficha) o de la ficha técnica en el modal (glosario y Descargas). Se borra al volver a intentar. En la demo: `?data=datasheet-error`.
-- **Pestaña nueva:** se abre vacía en el momento del clic (si se abriera después, el navegador la bloquearía como ventana emergente) y muestra el PDF cuando está listo. Si el navegador la bloquea igual, el PDF se descarga como `ficha-tecnica-<sku>.pdf`. Si hay un error, la pestaña se cierra.
-- Guardar desde el visor usa el nombre que pone el navegador, no el del producto.
-- Dos clics seguidos sobre el mismo SKU abren una sola pestaña.
+- **URL:** `/datasheet?sku=SKU`, con el SKU en mayúscula (`https://www.macroled.com.ar/datasheet?sku=AECAD-X2-B-PC-CO`). La página genera el PDF y lo muestra ahí; la dirección no pasa a `blob:`. En Webflow es una página estática en la raíz (slug `datasheet`), fuera de `/arq`.
+- **Si no se puede generar** (SKU inexistente, pdfmake o la fuente no cargan): el mensaje «No se pudo generar la ficha técnica. Probá de nuevo.» queda en `/datasheet` y el error en consola. Si el navegador bloquea la pestaña, el PDF se descarga como `<sku>.pdf` y, si eso falla, el mismo mensaje va debajo del botón (ficha) o de la ficha técnica en el modal (glosario y Descargas). En la demo: `?data=datasheet-error`.
+- **Pestaña nueva:** se abre en el clic (si se abriera después, el navegador la bloquearía como ventana emergente). Guardar desde el visor usa el SKU: es el título del PDF.
+- Dos clics seguidos sobre el mismo SKU, cuando la pestaña está bloqueada y se está descargando, no disparan otra descarga.
 
 ## TODO
 

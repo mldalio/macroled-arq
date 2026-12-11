@@ -745,9 +745,12 @@ export async function skuDownloads(sku) {
  */
 export async function getDatasheet(sku) {
   const { groups } = await loadCatalog();
-  const group = groups.find((g) => g.variants.some((v) => v.sku === sku));
+  // La URL de la ficha técnica lleva el SKU en mayúscula (?sku=). La base puede
+  // traerlo con otra caja: se compara sin distinguir mayúsculas.
+  const wanted = String(sku ?? '').trim().toUpperCase();
+  const group = groups.find((g) => g.variants.some((v) => String(v.sku).toUpperCase() === wanted));
   if (!group) return null;
-  const variant = group.variants.find((v) => v.sku === sku);
+  const variant = group.variants.find((v) => String(v.sku).toUpperCase() === wanted);
   const own = pick(variant.images);
   const base = pick(group.defaultVariant.images);
   const data = {

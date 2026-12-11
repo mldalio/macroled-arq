@@ -75,6 +75,10 @@ export default defineConfig({
           const url = new URL(req.url, 'http://localhost');
           const path = url.pathname.replace(/\/$/, '');
           const listing = path === '/arq/productos' || /^\/arq\/(interior|exterior|lamparas-y-artefactos)$/.test(path);
+          if (path === '/datasheet') {
+            req.url = `/demo/datasheet.html${url.search}`;
+            return next();
+          }
           if (!listing) return next();
           req.url = `/demo/productos.html${url.search}`;
           next();

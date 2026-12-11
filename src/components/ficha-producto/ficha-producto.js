@@ -1067,10 +1067,11 @@ class ArqFichaProducto extends ArqElement {
     return { sku: this.#sku, name: details.name || group.name, meta: this.#sku, image: details.images?.[0]?.src ?? null };
   }
 
-  // El PDF lo genera src/pdf/ficha-tecnica.js (lo engancha main.js), que deja
-  // la promesa en detail.pending: mientras tanto el botón queda en Loading.
-  // Si falla, form-message Error debajo del botón (o de la ficha técnica en el
-  // modal del glosario); se borra al volver a intentar.
+  // Abre /datasheet?sku=SKU (src/pdf/ficha-tecnica.js, enganchado en main.js).
+  // La promesa de detail.pending termina al abrir la pestaña: el botón queda
+  // en Loading hasta entonces. Si el navegador bloquea la pestaña, se descarga
+  // el PDF y, si eso falla, form-message Error debajo del botón (o de la ficha
+  // técnica en el modal del glosario); se borra al volver a intentar.
   #datasheet(sku, button = null) {
     if (!sku) return;
     const inModal = Boolean(button?.closest('arq-download-modal'));

@@ -1,4 +1,6 @@
-// Ficha técnica en PDF: la genera en el navegador y la abre en una pestaña nueva.
+// Ficha técnica en PDF: la genera en el navegador y la abre en
+// /datasheet?sku=SKU (el SKU en mayúscula). La pestaña muestra el PDF; la
+// dirección no pasa a blob:.
 //
 //   import { openDatasheet } from '../pdf/ficha-tecnica.js';
 //   button.addEventListener('click', () => openDatasheet('KA 500 12W N WW'));
@@ -107,7 +109,24 @@ export function fitImage(src, widthPx, heightPx, { maxPx = Math.max(Number(width
 // El SKU es un identificador opaco (puede tener espacios o paréntesis): para el
 // nombre del archivo queda solo lo seguro.
 const safeSku = (sku) => String(sku).replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
-const fileName = (sku) => `${safeSku(sku)}.pdf`;
+const fileName = (sku) => `${safeSku(sku).toUpperCase()}.pdf`;
+
+/** URL de la ficha técnica: /datasheet?sku=SKU, con el SKU en mayúscula. */
+export function datasheetHref(sku) {
+  const params = new URLSearchParams({ sku: String(sku).trim().toUpperCase() });
+  // La demo (?data=datasheet-error) tiene que llegar a la pestaña que genera.
+  if (import.meta.env.DEV) {
+    const data = new URLSearchParams(location.search).get('data');
+    if (data) params.set('data', data);
+  }
+  return `/datasheet?${params}`;
+}
+
+/** La página actual es la ficha técnica (en el sitio o en la demo). */
+export function isDatasheetPage() {
+  const path = decodeURIComponent(location.pathname).replace(/\/$/, '');
+  return path === '/datasheet' || path === '/demo/datasheet.html';
+}
 
 /** Documento de pdfmake de un SKU, listo para generar. null si el SKU no existe. */
 export async function datasheetDocument(sku) {
@@ -133,32 +152,79 @@ export async function datasheetDocument(sku) {
 
 const pending = new Map();
 
-/**
- * Genera la ficha técnica de un SKU y la abre en una pestaña nueva, en el
- * visor de PDF del navegador (sin descargarla). Hay que llamarla dentro del
- * clic: la pestaña se abre vacía en ese momento (si no, el navegador la
- * bloquea como ventana emergente) y se carga cuando el PDF está listo. Si el
- * navegador la bloquea igual, el PDF se descarga. Un segundo clic mientras se
- * genera no abre otra pestaña.
- */
-export function openDatasheet(sku) {
-  if (pending.has(sku)) return pending.get(sku);
-  const tab = window.open('', '_blank');
-  const job = (async () => {
+// pdfmake 0.3: getBlob() devuelve una promesa. Versiones anteriores llaman al callback.
+function pdfBlob(pdf) {
+  return new Promise((resolve, reject) => {
     try {
-      const [pdfMake, result] = await Promise.all([loadLibrary(), datasheetDocument(sku)]);
-      if (!result) throw new Error(`el SKU «${sku}» no está en el catálogo`);
-      // El visor de Chrome nombra el archivo guardado con el título del PDF
-      // (la URL del blob no sirve: es un código al azar).
-      result.definition.info.title = safeSku(result.data.sku);
-      const pdf = pdfMake.createPdf(result.definition);
-      if (tab && !tab.closed) await pdf.open(tab);
-      else await pdf.download(fileName(result.data.sku));
+      const result = pdf.getBlob((blob) => resolve(blob));
+      if (result && typeof result.then === 'function') result.then(resolve, reject);
     } catch (error) {
-      tab?.close();
-      throw error;
+      reject(error);
     }
-  })().finally(() => pending.delete(sku));
+  });
+}
+
+async function readyPdf(sku) {
+  const [pdfMake, result] = await Promise.all([loadLibrary(), datasheetDocument(sku)]);
+  if (!result) throw new Error(`el SKU «${sku}» no está en el catálogo`);
+  // El visor nombra el archivo guardado con el título del PDF.
+  result.definition.info.title = safeSku(result.data.sku).toUpperCase();
+  return pdfMake.createPdf(result.definition);
+}
+
+async function downloadDatasheet(sku) {
+  if (pending.has(sku)) return pending.get(sku);
+  const job = readyPdf(sku).then((pdf) => pdf.download(fileName(sku))).finally(() => pending.delete(sku));
   pending.set(sku, job);
   return job;
+}
+
+/**
+ * Abre la ficha técnica en una pestaña nueva, en /datasheet?sku=SKU.
+ * Hay que llamarla dentro del clic: si no, el navegador la bloquea. Si la
+ * bloquea igual, el PDF se descarga. La página nueva genera el PDF y lo
+ * muestra sin cambiar la dirección a blob:.
+ */
+export function openDatasheet(sku) {
+  const tab = window.open(datasheetHref(sku), '_blank');
+  if (tab) return Promise.resolve();
+  return downloadDatasheet(sku);
+}
+
+/**
+ * Página /datasheet: genera el PDF del ?sku= y lo muestra a pantalla completa.
+ * La dirección queda en /datasheet?sku=SKU (mayúscula).
+ */
+export async function mountDatasheetPage() {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get('sku')?.trim() ?? '';
+  const sku = raw.toUpperCase();
+  if (raw && raw !== sku) {
+    params.set('sku', sku);
+    const path = location.pathname.replace(/\/demo\/datasheet\.html$/, '/datasheet');
+    history.replaceState(null, '', `${path}?${params}`);
+  }
+  document.title = sku || 'Ficha técnica';
+
+  const status = document.createElement('p');
+  status.textContent = sku ? 'Generando ficha técnica…' : 'Falta el SKU.';
+  status.style.margin = '0';
+  status.style.padding = 'var(--arq-space-padding-xl)';
+  status.style.color = 'var(--arq-color-text-primary)';
+  document.body.append(status);
+  if (!sku) return;
+
+  try {
+    const pdf = await readyPdf(sku);
+    const url = URL.createObjectURL(await pdfBlob(pdf));
+    const frame = document.createElement('iframe');
+    frame.title = `Ficha técnica ${sku}`;
+    frame.src = url;
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:var(--arq-color-surface-default)';
+    status.remove();
+    document.body.append(frame);
+  } catch (error) {
+    console.error('[arq] ficha técnica:', error);
+    status.textContent = 'No se pudo generar la ficha técnica. Probá de nuevo.';
+  }
 }

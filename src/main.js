@@ -3,7 +3,7 @@
 
 import './styles/global.css';
 import { version } from '../package.json';
-import { openDatasheet } from './pdf/ficha-tecnica.js';
+import { isDatasheetPage, mountDatasheetPage, openDatasheet } from './pdf/ficha-tecnica.js';
 import { openConfiguration } from './pdf/configuracion.js';
 
 // Registro de componentes (uno por línea, cuando existan):
@@ -107,10 +107,11 @@ import './components/descargas/descargas.js';
 import './components/form-contacto/form-contacto.js';
 
 // Ficha técnica en PDF: la piden la ficha de producto y Descargas con
-// arq:datasheet { sku }. Se abre en una pestaña nueva: el evento llega dentro
-// del clic, así que el navegador no la bloquea. La promesa queda en
-// event.detail.pending para que quien la pidió muestre el botón en Loading y,
-// si falla, el form-message Error (la pestaña nueva se cierra).
+// arq:datasheet { sku }. Se abre /datasheet?sku=SKU en una pestaña nueva: el
+// evento llega dentro del clic, así que el navegador no la bloquea. La promesa
+// queda en event.detail.pending (termina al abrir la pestaña; si el navegador
+// la bloquea, al terminar la descarga). El error de generación se ve en
+// /datasheet.
 document.addEventListener('arq:datasheet', (event) => {
   const sku = event.detail?.sku;
   if (!sku) return;
@@ -135,6 +136,8 @@ document.addEventListener('arq:configuration', (event) => {
 document.addEventListener('click', (event) => {
   if (event.target.closest?.('[data-arq-print]')) window.print();
 });
+
+if (isDatasheetPage()) mountDatasheetPage();
 
 if (!window.Arq) {
   window.Arq = Object.freeze({ version });

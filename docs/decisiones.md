@@ -2255,3 +2255,9 @@ Pasada con los skills emil-design-eng, improve-animations, find-animation-opport
 ## 2026-11-18 · Ficha: descripción en mayúscula
 
 - La descripción de la variante (debajo del nombre) se muestra en mayúscula (`text-transform: uppercase`). El dato de la base no se modifica. Reemplaza el criterio de 2026-10-22 (minúscula con la primera letra en mayúscula).
+
+## 2026-12-11 · URL de la ficha técnica
+
+- «Generar ficha técnica» abre `/datasheet?sku=SKU` (en el sitio, `https://www.macroled.com.ar/datasheet?sku=AECAD-X2-B-PC-CO`). El SKU va en mayúscula. La página genera el PDF y lo muestra a pantalla completa; la dirección no pasa a `blob:`.
+- En Webflow es una página estática en la raíz, slug `datasheet`, fuera de la carpeta `/arq` (como la Home). `dist/arq.js` ya se carga a nivel sitio: el embed puede ir vacío.
+- Si el navegador bloquea la pestaña, el PDF se descarga como `<sku>.pdf`. El título del PDF sigue siendo el SKU, para el nombre al guardar. Reemplaza lo que quedaba pendiente en 2026-10-28 · Nombre del PDF de la ficha técnica.
